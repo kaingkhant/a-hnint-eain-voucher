@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A Hnint Eain - Voucher & Calculator App (v12)</title>
+  <style>
+    :root {
+      --primary: #1a56db;
+      --primary-dark: #1e40af;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --border: #d1d5db;
+      --text: #111827;
+      --muted: #6b7280;
+      --ins-bg: #eff6ff;
+      --ins-border: #93c5fd;
+      --zone-bg: #fef3c7;
+      --zone-border: #f59e0b;
+      --highlight-bg: #fef2f2;
+      --highlight-border: #dc2626;
+      --success: #059669;
+    }
+    * { box-sizing: border-box; font-family: "Padauk", "Pyidaungsu", "Myanmar Text", system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); }
+    .container { max-width: 1060px; margin: 0 auto; display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 860px) { .container { grid-template-columns: 1.25fr 0.95fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+    h1 { margin: 0 0 4px 0; font-size: 20px; color: #991b1b; }
+    .subtitle { margin: 0 0 14px 0; font-size: 13px; color: var(--muted); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .full { grid-column: 1 / -1; }
+    label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; color: #374151; }
+    input, select {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 14px; outline: none; background: #fff;
+    }
+    input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(26,86,219,0.12); }
+    input[readonly] { background: #f3f4f6; font-weight: 700; color: #1e40af; }
+
+    .top-links {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 10px 12px; background: #eff6ff; border: 1.5px solid #3b82f6; border-radius: 10px; margin-bottom: 12px;
+    }
+    .link-chip {
+      font-weight: 700; color: #1e40af; text-decoration: none; background: #ffffff;
+      border: 1px solid #93c5fd; padding: 6px 11px; border-radius: 8px; font-size: 12.5px; cursor: pointer;
+    }
+    .link-chip:hover { background: #dbeafe; }
+    .link-chip.vol { color: #92400e; border-color: #f59e0b; background: #fffbeb; }
+    .link-chip.vol:hover { background: #fef3c7; }
+    .link-chip.box { color: #9a3412; border-color: #fdba74; background: #fff7ed; }
+    .link-chip.box:hover { background: #ffedd5; }
+
+    .item-row { display: flex; gap: 6px; align-items: center; }
+    .item-row input { flex: 1; }
+    .item-row select { width: 128px; padding: 8px 6px; font-size: 12.5px; }
+
+    .code-row { display: flex; gap: 6px; align-items: center; }
+    .code-row input { font-weight: 700; color: #991b1b; }
+    .th-track-box {
+      display: none; margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+      background: #f0f9ff; border: 1.5px solid #0284c7;
+    }
+    .th-track-row { display: flex; gap: 6px; align-items: center; }
+    .th-track-row select { width: 120px; padding: 8px 6px; font-size: 12.5px; }
+
+    .box {
+      margin-top: 12px; padding: 12px; border-radius: 10px;
+      background: var(--ins-bg); border: 1.5px solid var(--ins-border);
+    }
+    .box-header { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--primary-dark); margin-bottom: 8px; font-size: 13.5px; flex-wrap: wrap; }
+    .box-header input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--primary); cursor: pointer; }
+    .badge { display: inline-block; background: #dbeafe; color: #1e40af; font-size: 11px; padding: 2px 8px; border-radius: 999px; margin-left: auto; font-weight: 600; }
+    .zone-alert { margin-top: 6px; padding: 6px 10px; border-radius: 6px; background: var(--zone-bg); border: 1px solid var(--zone-border); font-size: 12px; font-weight: 600; color: #92400e; display: none; }
+    .total-box { margin-top: 12px; padding: 12px; border-radius: 8px; background: #f9fafb; border: 1px dashed #9ca3af; font-size: 13.5px; }
+    .total-line { display: flex; justify-content: space-between; margin: 4px 0; }
+    .total-grand { font-weight: 700; font-size: 16px; color: #991b1b; border-top: 1px solid #d1d5db; padding-top: 6px; margin-top: 6px; }
+    .btns { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    button { flex: 1; padding: 10px 12px; border: none; border-radius: 8px; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #e5e7eb; color: #111827; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; flex: 0 0 auto; border-radius: 6px; }
+    .cam-row { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; align-items: center; }
+    .addr-preview-box { margin-top: 8px; position: relative; display: none; }
+    .addr-preview-box img { max-width: 100%; max-height: 160px; border: 1px solid #d1d5db; border-radius: 8px; display: block; }
+
+    /* Modals */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(17,24,39,0.55);
+      z-index: 999; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-card {
+      background: #fff; border-radius: 12px; max-width: 560px; width: 100%;
+      padding: 20px; border: 2px solid #1e40af; box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-head h2 { margin: 0; font-size: 17px; color: #1e40af; }
+    .formula-note {
+      background: #fef3c7; border: 1px solid #f59e0b; color: #92400e;
+      padding: 8px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600; margin-bottom: 10px;
+    }
+
+    /* Voucher Preview */
+    .voucher-preview { border: 2px solid #111827; border-radius: 8px; padding: 16px; background: #fff; }
+    .v-title { text-align: center; font-weight: 700; font-size: 18px; color: #991b1b; border-bottom: 2px solid #991b1b; padding-bottom: 6px; margin-bottom: 10px; }
+    .parcel-banner {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #991b1b; color: #ffffff; border: 2px solid #111827;
+      border-radius: 8px; padding: 8px 12px; margin-bottom: 10px;
+    }
+    .parcel-banner .p-label { font-size: 12px; font-weight: 700; letter-spacing: 0.5px; }
+    .parcel-banner .p-code { font-size: 22px; font-weight: 900; background: #fef08a; color: #991b1b; padding: 2px 12px; border-radius: 6px; }
+
+    .v-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 10px; }
+    .v-table td, .v-table th { padding: 5px 6px; border: 1px solid #d1d5db; vertical-align: top; }
+    .v-table td.lbl { width: 42%; background: #f3f4f6; font-weight: 600; }
+    .v-addr-img { max-width: 100%; max-height: 140px; border: 1px solid #d1d5db; border-radius: 6px; margin-top: 4px; display: block; }
+    .v-sub-note { font-size: 10.5px; color: #6b7280; margin-top: 2px; font-weight: 500; }
+    .price-table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-bottom: 4px; text-align: center; }
+    .price-table th { background: #f3f4f6; font-weight: 700; padding: 4px 6px; border: 1px solid #d1d5db; }
+    .price-table td { padding: 4px 6px; border: 1px solid #d1d5db; }
+    .vol-price-line {
+      display: none;
+      background: #fffbeb; border: 1px solid #f59e0b; border-radius: 6px;
+      padding: 5px 8px; margin-bottom: 10px; font-size: 11px; color: #92400e; font-weight: 600;
+    }
+    .remark-highlight {
+      background: var(--highlight-bg); border: 2.5px solid var(--highlight-border);
+      border-radius: 8px; padding: 12px 13px; margin-bottom: 10px; font-size: 14px; color: #7f1d1d; line-height: 1.65;
+    }
+    .remark-highlight b { color: #991b1b; font-size: 14.5px; }
+    .vol-footer-note {
+      display: none;
+      text-align: center; font-size: 11px; color: #4b5563;
+      margin-top: 6px; padding-top: 5px; border-top: 1px dashed #d1d5db;
+    }
+    .shop-footer {
+      border-top: 1.5px solid #111827; padding-top: 8px; margin-top: 6px;
+      text-align: center; font-size: 11.5px; color: #111827; line-height: 1.55;
+    }
+    .status { margin-top: 10px; font-size: 13px; font-weight: 600; }
+    .status.ok { color: var(--success); }
+    .status.err { color: #dc2626; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .form-card, .modal-backdrop, .btns { display: none !important; }
+      .container { display: block; }
+      .voucher-preview { border: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Left: Clean Main Entry Form -->
+    <div class="card form-card">
+      <h1>A Hnint Eain Delivery Service</h1>
+      <p class="subtitle">အဓိက ဖြည့်ရမည့် အချက်အလက်များသာ ရှင်းရှင်းလင်းလင်း ထားရှိပါသည်</p>
+
+      <!-- Highlighted Links (Hidden/Modal Editors) -->
+      <div class="top-links">
+        <a href="#pricing-settings" id="openSettingsLink" class="link-chip">🔗 ဈေးနှုန်း / Rate ပြင်ရန်</a>
+        <a href="#volumetric-modal" id="openVolLink" class="link-chip vol">📐 ဝန်ပွ (L×W×H÷5000)</a>
+        <a href="#box-modal" id="openBoxLink" class="link-chip box">📦 ဂျပ်ဖာ Edit</a>
+      </div>
+
+      <div class="grid">
+        <div class="full">
+          <label for="direction">လမ်းကြောင်း (Direction)</label>
+          <select id="direction">
+            <option value="MM_TH">Myanmar → Thailand (မြန်မာမှ ထိုင်းပို့)</option>
+            <option value="TH_MM">Thailand → Myanmar (ထိုင်းမှ မြန်မာပြန်ပို့)</option>
+          </select>
+          <div id="thTrackWrap" class="th-track-box">
+            <label for="thTrackingCode" style="color:#0369a1;">TH Tracking Code (ထိုင်းဘက်မှ ပို့လာသော ကုတ်)</label>
+            <div class="th-track-row">
+              <select id="thCourier" aria-label="TH Courier">
+                <option value="Flash">Flash</option>
+                <option value="KEX">KEX</option>
+                <option value="J&T">J&T</option>
+                <option value="Thai Post">Thai Post</option>
+                <option value="Other">Other</option>
+              </select>
+              <input type="text" id="thTrackingCode" placeholder="ဥပမာ TH1234567890" />
+              <button type="button" class="btn-primary btn-sm" id="btnLookupTracking">🔍 Lookup</button>
+            </div>
+            <div id="lookupMsg" style="margin-top:6px;font-size:12px;font-weight:600;color:#0369a1;"></div>
+          </div>
+        </div>
+        <div>
+          <label for="parcelCode">Parcel Code (Auto PE-203 → PF → PG)</label>
+          <div class="code-row">
+            <input type="text" id="parcelCode" value="PE-203" />
+            <button type="button" class="btn-secondary btn-sm" id="btnNextCode" title="နောက်ကုတ်သို့">⏭️</button>
+          </div>
+        </div>
+        <div>
+          <label for="shipDay">Shipping Date (ပို့မည့်နေ့)</label>
+          <input type="date" id="shipDay" />
+        </div>
+        <div class="full">
+          <label for="estDate">Estimate Delivery Date (+10 ရက် Auto / ပြင်နိုင်)</label>
+          <input type="date" id="estDate" />
+        </div>
+        <div>
+          <label for="customerName">Name (ပို့သူ)</label>
+          <input type="text" id="customerName" placeholder="နာမည်" />
+        </div>
+        <div>
+          <label for="phone">Phone (ပို့သူ)</label>
+          <input type="text" id="phone" placeholder="09..." />
+        </div>
+
+        <!-- Receiver Address with Camera / Photo -->
+        <div class="full">
+          <label for="receiverAddress">လက်ခံမည့် လိပ်စာ / Postal Code (Thai ဓာတ်ပုံ)</label>
+          <input type="text" id="receiverAddress" placeholder="Postal Code (ဥပမာ 63150 / 80000)" />
+          <div class="cam-row">
+            <button type="button" class="btn-primary btn-sm" onclick="document.getElementById('addrCameraInput').click()">📷 Camera</button>
+            <button type="button" class="btn-secondary btn-sm" onclick="document.getElementById('addrGalleryInput').click()">🖼️ ဓာတ်ပုံ</button>
+            <button type="button" class="btn-secondary btn-sm" id="btnRemoveAddrImg" style="display:none;color:#dc2626;">✕ ဖျက်</button>
+            <input type="file" id="addrCameraInput" accept="image/*" capture="environment" style="display:none;" />
+            <input type="file" id="addrGalleryInput" accept="image/*" style="display:none;" />
+          </div>
+          <div id="addrImgPreviewWrap" class="addr-preview-box">
+            <img id="addrImgPreview" alt="Address Photo" />
+          </div>
+          <div id="zoneAlert" class="zone-alert">⚠️ Postal Code 6/8 (+฿/kg) ပေါင်းထည့်ထားပါသည်။</div>
+        </div>
+
+        <div>
+          <label for="receiverName">လက်ခံသူနာမည်</label>
+          <input type="text" id="receiverName" placeholder="Optional" />
+        </div>
+        <div>
+          <label for="receiverPhone">လက်ခံသူ Phone No</label>
+          <input type="text" id="receiverPhone" placeholder="Optional" />
+        </div>
+
+        <!-- Item: Blank default + compact dropdown preset -->
+        <div class="full">
+          <label for="itemType">Item (အလွတ်ထားနိုင်သည် / ရွေးနိုင်သည်)</label>
+          <div class="item-row">
+            <input type="text" id="itemType" value="" placeholder="ရိုက်ထည့်ရန် သို့မဟုတ် ဘေးမှရွေးပါ" />
+            <select id="itemCategoryPreset" aria-label="Item Category">
+              <option value="">-- ရွေးရန် --</option>
+              <option value="အစားအသောက်">အစားအသောက်</option>
+              <option value="အဝတ်အထည်">အဝတ်အထည်</option>
+              <option value="ဆေးဝါး">ဆေးဝါး</option>
+              <option value="Electronics">Electronics</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Weight & Exchange Rate -->
+      <div class="box">
+        <div class="box-header">
+          ⚖️ အလေးချိန် & ငွေဈေး
+          <span class="badge" id="rateSummaryBadge">157 Ks/฿</span>
+        </div>
+        <div class="grid">
+          <div>
+            <label for="actualWeight">Actual Weight (kg) [Min 1 kg Auto]</label>
+            <input type="number" id="actualWeight" step="0.1" min="0" value="0" />
+          </div>
+          <div>
+            <label for="chargeWeight">Chargeable Weight (kg)</label>
+            <input type="number" id="chargeWeight" value="0" readonly />
+          </div>
+          <div>
+            <label for="exRate">ငွေဈေး (MMK / 1 THB)</label>
+            <input type="number" id="exRate" step="1" value="157" />
+          </div>
+          <div>
+            <label for="appliedRate">နှုန်းထား (THB / kg)</label>
+            <input type="text" id="appliedRate" value="0 ฿" readonly />
+          </div>
+        </div>
+      </div>
+
+      <!-- Single Clean Box Input (Edit details hidden in modal) -->
+      <div class="box" style="background:#fff7ed;border-color:#fdba74;">
+        <div class="box-header" style="color:#9a3412;">
+          📦 ဂျပ်ဖာ (Box)
+          <span class="badge" id="boxBadge" style="background:#ffedd5;color:#9a3412;">Auto 2,000 Ks</span>
+        </div>
+        <div class="grid-3">
+          <div>
+            <label for="boxQty">ဂျပ်ဖာ (Chargeable)</label>
+            <input type="number" id="boxQty" step="1" min="0" value="0" />
+          </div>
+          <div>
+            <label for="totalBoxQty">Total Box (ခွဲပို့ အရေအတွက်)</label>
+            <input type="number" id="totalBoxQty" step="1" min="0" value="1" />
+          </div>
+          <div>
+            <label for="boxTotal">စုစုပေါင်း (MMK)</label>
+            <input type="number" id="boxTotal" value="0" readonly />
+          </div>
+        </div>
+      </div>
+
+      <!-- Insurance 6% (Optional) -->
+      <div class="box" style="background:#f0fdf4;border-color:#86efac;">
+        <div class="box-header" style="color:#166534;">
+          <input type="checkbox" id="useInsurance" />
+          <label for="useInsurance" style="margin:0;cursor:pointer;color:#166534;">အာမခံ (6%)</label>
+        </div>
+        <div class="grid">
+          <div>
+            <label for="itemValue">ပစ္စည်းတန်ဖိုး (MMK)</label>
+            <input type="number" id="itemValue" step="100" value="0" disabled />
+          </div>
+          <div>
+            <label for="insuranceFee">အာမခံကြေး (6%)</label>
+            <input type="number" id="insuranceFee" value="0" readonly />
+          </div>
+        </div>
+      </div>
+
+      <div class="grid" style="margin-top:12px;">
+        <div class="full">
+          <label for="payment">Payment</label>
+          <select id="payment">
+            <option value="Paid">Paid</option>
+            <option value="COD">COD</option>
+            <option value="Pending">Pending</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="total-box">
+        <div class="total-line"><span>တန်ဆာခ (ရာဂဏန်းဖြည့်ပြီး)</span><span id="sumFee">0 Ks</span></div>
+        <div class="total-line"><span>ဂျပ်ဖာ (Box)</span><span id="sumBox">0 Ks</span></div>
+        <div class="total-line" id="sumInsRow" style="display:none;"><span>အာမခံကြေး (6%)</span><span id="sumIns">0 Ks</span></div>
+        <div class="total-line total-grand"><span>စုစုပေါင်း (Total)</span><span id="sumTotal">0 Ks</span></div>
+      </div>
+
+      <div class="btns">
+        <button class="btn-primary" id="btnSend">Google Sheet ထဲ ပို့မည်</button>
+        <button class="btn-success" onclick="window.print()">Print / PDF</button>
+        <button class="btn-secondary" id="btnReset">အသစ်ဖြည့်မည်</button>
+      </div>
+      <div id="statusMsg" class="status"></div>
+    </div>
+
+    <!-- Right: Customer Voucher Preview -->
+    <div class="card">
+      <div class="voucher-preview">
+        <div class="v-title">A Hnint Eain Delivery Service<br/><span style="font-size:12.5px;color:#374151;font-weight:600;">Myanmar ⇄ Thailand</span></div>
+
+        <!-- Prominent Parcel Code Highlight -->
+        <div class="parcel-banner">
+          <span class="p-label">PARCEL CODE</span>
+          <span class="p-code" id="vParcel">PE-203</span>
+        </div>
+
+        <table class="v-table">
+          <tr><td class="lbl">Route (လမ်းကြောင်း)</td><td id="vDirection" style="font-weight:700;color:#1e40af;">Myanmar → Thailand</td></tr>
+          <tr><td class="lbl">Shipping Date (ပို့မည့်နေ့)</td><td id="vDate">-</td></tr>
+          <tr><td class="lbl">Estimate Delivery Date</td><td id="vEstDate" style="font-weight:700;color:#991b1b;">-</td></tr>
+          <tr id="vThTrackRow" style="display:none;"><td class="lbl">TH Tracking Code</td><td id="vThTrack" style="font-weight:700;color:#0369a1;">-</td></tr>
+          <tr><td class="lbl">Name (ပို့သူ)</td><td id="vCustomer">-</td></tr>
+          <tr><td class="lbl">လက်ခံသူ / Phone</td><td id="vReceiver">-</td></tr>
+          <tr>
+            <td class="lbl">လက်ခံမည့် လိပ်စာ</td>
+            <td>
+              <div id="vRecAddr">-</div>
+              <img id="vAddrImg" class="v-addr-img" style="display:none;" alt="Address Photo" />
+            </td>
+          </tr>
+        </table>
+
+        <table class="v-table">
+          <tr style="background:#f3f4f6;"><th>Items</th><th>Weight / Qty</th><th style="text-align:right;">Amount (MMK)</th></tr>
+          <tr>
+            <td id="vItem">-</td>
+            <td>
+              <div id="vWeight">0 kg</div>
+              <div id="vVolSub" class="v-sub-note" style="display:none;"></div>
+            </td>
+            <td id="vFee" style="text-align:right;font-weight:700;">0</td>
+          </tr>
+          <tr>
+            <td colspan="2">ငွေဈေး / နှုန်းထား</td>
+            <td id="vRate" style="text-align:right;">157 / 0฿</td>
+          </tr>
+          <tr>
+            <td>ဂျပ်ဖာ (Box) <span id="vTotalBoxesNote" style="font-size:10.5px;color:#6b7280;"></span></td>
+            <td id="vBoxQty">0 × 2,000</td>
+            <td id="vBox" style="text-align:right;">0</td>
+          </tr>
+          <tr id="vInsRow" style="display:none;">
+            <td colspan="2">အာမခံကြေး (6%)</td>
+            <td id="vIns" style="text-align:right;">0</td>
+          </tr>
+          <tr style="background:#fef2f2;font-weight:700;">
+            <td colspan="2">Total Amount</td>
+            <td id="vTotal" style="text-align:right;color:#991b1b;font-size:15px;">0</td>
+          </tr>
+          <tr>
+            <td colspan="2">Payment Status</td>
+            <td id="vPayment" style="text-align:right;">Paid</td>
+          </tr>
+        </table>
+
+        <!-- Separate Clean Pricing Table (Changes based on Route) -->
+        <table class="price-table" id="ptMmTh">
+          <tr><th>1–4 kg</th><th>5–9 kg</th><th>10–19 kg</th><th>20 kg+</th><th>Postal 6/8</th></tr>
+          <tr>
+            <td id="pt1">85 ฿/kg</td>
+            <td id="pt2">70 ฿/kg</td>
+            <td id="pt3">65 ฿/kg</td>
+            <td id="pt4">60 ฿/kg</td>
+            <td id="ptZone">+10 ฿/kg</td>
+          </tr>
+        </table>
+        <table class="price-table" id="ptThMm" style="display:none;">
+          <tr><th>1–4 kg</th><th>5–9 kg</th><th>10 kg+</th></tr>
+          <tr>
+            <td id="ptRet1">150 ฿/kg</td>
+            <td id="ptRet2">130 ฿/kg</td>
+            <td id="ptRet3">110 ฿/kg</td>
+          </tr>
+        </table>
+
+        <!-- Dedicated Volumetric Formula Line right under Pricing Table -->
+        <div id="vVolPriceLine" class="vol-price-line">
+          📐 ဝန်ပွတွက်နည်း (W): <span id="vVolFormulaText">-</span>
+        </div>
+
+        <!-- Large Highlighted Remark (MM -> TH only; hidden on TH -> MM arrival vouchers) -->
+        <div class="remark-highlight" id="vRemarkBox">
+          <b>မှတ်ချက် (Remark):</b><br/>
+          ခန့်မှန်းရက် <b id="vEstRemark">-</b> ကျော်လွန်သည်အထိ ပစ္စည်းမရောက်ခဲ့ပါက <b id="vCodeRemark">parcel code</b> နှင့်တကွ ဆိုင်ကို <b>မပျက်မကွက် အကြောင်းကြားပေးပါရန်။</b>
+        </div>
+
+        <div class="shop-footer">
+          <b>ဆိုင်လိပ်စာ။ ။</b> <span id="vShopAddr">အမှတ်(၆)၊ ပြည်ထောင်စုလုပ်သားလမ်း နှင့် ဇွဲကပင်လမ်းထောင့်၊ ဘားအံမြို့။</span><br/>
+          <b>ဖုန်းနံပါတ် -</b> <span id="vShopPhone">09-777176931</span>
+        </div>
+
+        <!-- Subtle footer note shown ONLY when volumetric weight is applied -->
+        <div id="vVolFooterNote" class="vol-footer-note">
+          ကုန်ပွပစ္စည်းများ ပါလာပါက Volume Weight ဖြင့် နှိုင်းယှဉ်ပြီး တွက်ချက်ယူပါသည်။
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 1: Pricing & Sheet Settings (Includes hidden editable TH->MM Return Rate) -->
+  <div id="pricing-settings" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>⚙️ ဈေးနှုန်း & Sheet ချိတ်ဆက်မှု</h2>
+        <button type="button" class="btn-secondary btn-sm" onclick="closeModal('pricing-settings')">✕ ပိတ်မည်</button>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label for="webAppUrl">Google Apps Script Web App URL</label>
+        <input type="text" id="webAppUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="grid-4">
+        <div><label for="rateTier1">1–4 kg (฿)</label><input type="number" id="rateTier1" value="85" /></div>
+        <div><label for="rateTier2">5–9 kg (฿)</label><input type="number" id="rateTier2" value="70" /></div>
+        <div><label for="rateTier3">10–19 kg (฿)</label><input type="number" id="rateTier3" value="65" /></div>
+        <div><label for="rateTier4">20 kg+ (฿)</label><input type="number" id="rateTier4" value="60" /></div>
+      </div>
+      <div class="grid" style="margin-top:10px;">
+        <div class="full">
+          <label style="color:#0369a1;">TH → MM Tiered နှုန်းထား (฿/kg)</label>
+          <div class="grid-3">
+            <div><label for="retRate1">1–4 kg (฿)</label><input type="number" id="retRate1" value="150" /></div>
+            <div><label for="retRate2">5–9 kg (฿)</label><input type="number" id="retRate2" value="130" /></div>
+            <div><label for="retRate3">10 kg+ (฿)</label><input type="number" id="retRate3" value="110" /></div>
+          </div>
+        </div>
+        <div>
+          <label for="zoneSurcharge">Postal 6/8 အပို (+฿/kg)</label>
+          <input type="number" id="zoneSurcharge" value="10" />
+        </div>
+      </div>
+      <div style="margin-top:8px;">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="manualSpecialZone" style="width:16px;height:16px;" />
+          <span>6/8 Zone အတင်းပေါင်းမည် (MM → TH အတွက်သာ)</span>
+        </label>
+      </div>
+      <div class="grid" style="margin-top:10px;">
+        <div>
+          <label for="shopPhone">ဆိုင်ဖုန်းနံပါတ် (Voucher အောက်ခြေ)</label>
+          <input type="text" id="shopPhone" value="09-777176931" />
+        </div>
+        <div>
+          <label for="shopAddress">ဆိုင်လိပ်စာ (Voucher အောက်ခြေ)</label>
+          <input type="text" id="shopAddress" value="အမှတ်(၆)၊ ပြည်ထောင်စုလုပ်သားလမ်း နှင့် ဇွဲကပင်လမ်းထောင့်၊ ဘားအံမြို့။" />
+        </div>
+      </div>
+      <div class="btns">
+        <button type="button" class="btn-primary" onclick="saveAndClose('pricing-settings')">သိမ်းပြီး ပြန်သွားမည်</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Hidden Volumetric Weight Calculator (L x W x H / 5000) -->
+  <div id="vol-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>📐 ဝန်ပွပစ္စည်း တွက်ချက်ရန် (Volumetric Weight)</h2>
+        <button type="button" class="btn-secondary btn-sm" onclick="closeModal('vol-modal')">✕ ပိတ်မည်</button>
+      </div>
+      <div class="formula-note">Formula: (အလျား × အနံ × အမြင့်) ÷ 5000 = ဝန်ပွ kg (အနိမ့်ဆုံး 1 kg Auto)</div>
+      <div class="grid-3">
+        <div><label for="volL">အလျား (cm)</label><input type="number" id="volL" min="0" step="0.1" value="0" /></div>
+        <div><label for="volW">အနံ (cm)</label><input type="number" id="volW" min="0" step="0.1" value="0" /></div>
+        <div><label for="volH">အမြင့် (cm)</label><input type="number" id="volH" min="0" step="0.1" value="0" /></div>
+      </div>
+      <div class="grid" style="margin-top:10px;">
+        <div><label for="volDivisor">စားကိန်း (Divisor)</label><input type="number" id="volDivisor" value="5000" /></div>
+        <div><label for="volResult">တွက်ထွက် ဝန်ပွ (kg)</label><input type="number" id="volResult" value="0" readonly /></div>
+      </div>
+      <div class="btns">
+        <button type="button" class="btn-primary" id="applyVolBtn">Actual Weight ထဲ ထည့်သုံးမည်</button>
+        <button type="button" class="btn-secondary" id="clearVolBtn">ဝန်ပွ ဖျက်မည်</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Hidden Box Price Editor -->
+  <div id="box-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>📦 ဂျပ်ဖာ ဈေးနှုန်း ပြင်ဆင်ရန်</h2>
+        <button type="button" class="btn-secondary btn-sm" onclick="closeModal('box-modal')">✕ ပိတ်မည်</button>
+      </div>
+      <div class="grid">
+        <div>
+          <label for="boxUnitPrice">တစ်ဖာဈေး (MMK)</label>
+          <input type="number" id="boxUnitPrice" step="100" min="0" value="2000" />
+        </div>
+        <div>
+          <label for="boxRoundUnit">ရာဂဏန်း/ထောင်ဂဏန်း ညှိ (MMK)</label>
+          <input type="number" id="boxRoundUnit" step="100" min="0" value="1000" />
+        </div>
+      </div>
+      <div class="btns">
+        <button type="button" class="btn-primary" onclick="saveAndClose('box-modal')">သိမ်းပြီး ပြန်သွားမည်</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    let addrPhotoDataUrl = '';
+    let volAppliedActive = false;
+
+    function openModal(id) { $(id).style.display = 'flex'; }
+    function closeModal(id) { $(id).style.display = 'none'; }
+    function saveAndClose(id) {
+      localStorage.setItem('AHE_WEB_APP_URL', $('webAppUrl').value.trim());
+      ['rateTier1','rateTier2','rateTier3','rateTier4','retRate1','retRate2','retRate3','zoneSurcharge','boxUnitPrice','boxRoundUnit','shopPhone','shopAddress'].forEach(k => {
+        localStorage.setItem('AHE_' + k, $(k).value);
+      });
+      closeModal(id);
+      updateAll();
+    }
+
+    $('openSettingsLink').addEventListener('click', e => { e.preventDefault(); openModal('pricing-settings'); });
+    $('openVolLink').addEventListener('click', e => { e.preventDefault(); openModal('vol-modal'); });
+    $('openBoxLink').addEventListener('click', e => { e.preventDefault(); openModal('box-modal'); });
+
+    $('itemCategoryPreset').addEventListener('change', () => {
+      const val = $('itemCategoryPreset').value;
+      if (val) $('itemType').value = val;
+      updateAll();
+    });
+
+    // Sequential Parcel Code Generator: PE-203 -> ... -> PE-999 -> PF-001 -> PG...
+    function parseCode(codeStr) {
+      const m = (codeStr || '').trim().toUpperCase().match(/^([A-Z]{2})-?(\d{1,3})$/);
+      if (!m) return { prefix: 'PE', num: 203 };
+      return { prefix: m[1], num: Math.min(999, parseInt(m[2], 10)) };
+    }
+    function formatCode(prefix, num) { return `${prefix}-${String(num).padStart(3, '0')}`; }
+    function getNextCode(codeStr) {
+      const { prefix, num } = parseCode(codeStr);
+      if (num < 999) return { code: formatCode(prefix, num + 1), stopped: false };
+      const chars = prefix.split('');
+      let second = chars[1].charCodeAt(0);
+      if (second < 90) {
+        chars[1] = String.fromCharCode(second + 1);
+        return { code: formatCode(chars.join(''), 1), stopped: false };
+      }
+      return { code: 'PZ-999', stopped: true };
+    }
+
+    $('parcelCode').value = localStorage.getItem('AHE_NEXT_CODE') || 'PE-203';
+    $('btnNextCode').addEventListener('click', () => {
+      const res = getNextCode($('parcelCode').value);
+      $('parcelCode').value = res.code;
+      localStorage.setItem('AHE_NEXT_CODE', res.code);
+      if (res.stopped) alert('999 အထိ ပြည့်သွားပါပြီ။');
+      updateAll();
+    });
+
+    // Load saved settings
+    $('webAppUrl').value = localStorage.getItem('AHE_WEB_APP_URL') || '';
+    ['rateTier1','rateTier2','rateTier3','rateTier4','retRate1','retRate2','retRate3','zoneSurcharge','boxUnitPrice','boxRoundUnit','shopPhone','shopAddress'].forEach(k => {
+      const saved = localStorage.getItem('AHE_' + k);
+      if (saved !== null && saved !== '') $(k).value = saved;
+    });
+
+    function handleAddrFile(inputEl) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        addrPhotoDataUrl = e.target.result;
+        $('addrImgPreview').src = addrPhotoDataUrl;
+        $('addrImgPreviewWrap').style.display = 'block';
+        $('btnRemoveAddrImg').style.display = 'inline-block';
+        $('vAddrImg').src = addrPhotoDataUrl;
+        $('vAddrImg').style.display = 'block';
+        updateAll();
+      };
+      reader.readAsDataURL(file);
+    }
+    $('addrCameraInput').addEventListener('change', () => handleAddrFile($('addrCameraInput')));
+    $('addrGalleryInput').addEventListener('change', () => handleAddrFile($('addrGalleryInput')));
+    $('btnRemoveAddrImg').addEventListener('click', () => {
+      addrPhotoDataUrl = '';
+      $('addrCameraInput').value = '';
+      $('addrGalleryInput').value = '';
+      $('addrImgPreviewWrap').style.display = 'none';
+      $('btnRemoveAddrImg').style.display = 'none';
+      $('vAddrImg').style.display = 'none';
+      updateAll();
+    });
+
+    function fmt(n) { return (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+    function fmtDateDMY(iso) {
+      if (!iso) return '-';
+      const p = iso.split('-');
+      return p.length === 3 ? `${p[2]}.${p[1]}.${p[0]}` : iso;
+    }
+    function addDaysISO(iso, days) {
+      if (!iso) return '';
+      const d = new Date(iso + 'T00:00:00');
+      if (isNaN(d.getTime())) return '';
+      d.setDate(d.getDate() + days);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    $('shipDay').addEventListener('change', () => {
+      const est = addDaysISO($('shipDay').value, 10);
+      if (est) $('estDate').value = est;
+      updateAll();
+    });
+
+    function calcVolWeight() {
+      const L = parseFloat($('volL').value) || 0;
+      const W = parseFloat($('volW').value) || 0;
+      const H = parseFloat($('volH').value) || 0;
+      const div = parseFloat($('volDivisor').value) || 5000;
+      const res = (L > 0 && W > 0 && H > 0) ? Math.round(((L * W * H) / div) * 100) / 100 : 0;
+      $('volResult').value = res;
+      return res;
+    }
+    $('applyVolBtn').addEventListener('click', () => {
+      const volW = calcVolWeight();
+      const curW = parseFloat($('actualWeight').value) || 0;
+      $('actualWeight').value = Math.max(curW, volW);
+      volAppliedActive = volW > 0;
+      closeModal('vol-modal');
+      updateAll();
+    });
+    $('clearVolBtn').addEventListener('click', () => {
+      ['volL','volW','volH'].forEach(id => $(id).value = 0);
+      volAppliedActive = false;
+      closeModal('vol-modal');
+      updateAll();
+    });
+
+    // Hardcoded Minimum 1 kg Rule: any value > 0 and <= 1 becomes 1 kg; > 1 rounds up to nearest 0.5 kg
+    function calcChargeableWeight(actual) {
+      if (actual <= 0) return 0;
+      if (actual <= 1) return 1;
+      return Math.ceil((actual * 2) - 1e-9) / 2;
+    }
+    function getBaseRate(w, dir) {
+      if (w <= 0) return 0;
+      if (dir === 'TH_MM') {
+        const tr1 = parseFloat($('retRate1').value) || 150;
+        const tr2 = parseFloat($('retRate2').value) || 130;
+        const tr3 = parseFloat($('retRate3').value) || 110;
+        if (w < 5) return tr1;
+        if (w < 10) return tr2;
+        return tr3;
+      }
+      const r1 = parseFloat($('rateTier1').value) || 0;
+      const r2 = parseFloat($('rateTier2').value) || 0;
+      const r3 = parseFloat($('rateTier3').value) || 0;
+      const r4 = parseFloat($('rateTier4').value) || 0;
+      if (w < 5) return r1;
+      if (w < 10) return r2;
+      if (w < 20) return r3;
+      return r4;
+    }
+    function isSpecialZone(addr, dir) {
+      if (dir === 'TH_MM') return false;
+      if ($('manualSpecialZone').checked) return true;
+      if (/\b[68]\d{4}\b/.test(addr || '')) return true;
+      const t = (addr || '').trim();
+      return t.startsWith('6') || t.startsWith('8');
+    }
+
+    function updateAll() {
+      const dir = $('direction').value;
+      const volW = calcVolWeight();
+      const L = parseFloat($('volL').value) || 0;
+      const W = parseFloat($('volW').value) || 0;
+      const H = parseFloat($('volH').value) || 0;
+      const div = parseFloat($('volDivisor').value) || 5000;
+
+      const r1 = parseFloat($('rateTier1').value) || 0;
+      const r2 = parseFloat($('rateTier2').value) || 0;
+      const r3 = parseFloat($('rateTier3').value) || 0;
+      const r4 = parseFloat($('rateTier4').value) || 0;
+      const tr1 = parseFloat($('retRate1').value) || 150;
+      const tr2 = parseFloat($('retRate2').value) || 130;
+      const tr3 = parseFloat($('retRate3').value) || 110;
+      const zAdd = parseFloat($('zoneSurcharge').value) || 0;
+      const exRate = parseFloat($('exRate').value) || 157;
+
+      const isThMm = dir === 'TH_MM';
+      $('thTrackWrap').style.display = isThMm ? 'block' : 'none';
+      $('vThTrackRow').style.display = isThMm ? 'table-row' : 'none';
+      const thCodeVal = ($('thTrackingCode').value || '').trim();
+      const thCourierVal = $('thCourier').value || 'Flash';
+      $('vThTrack').textContent = thCodeVal ? `${thCodeVal} (${thCourierVal})` : '-';
+
+      $('rateSummaryBadge').textContent = isThMm ? `TH→MM ${tr1}/${tr2}/${tr3}฿ | ${exRate} Ks/฿` : `${exRate} Ks/฿`;
+      $('vDirection').textContent = isThMm ? 'Thailand → Myanmar' : 'Myanmar → Thailand';
+      $('ptMmTh').style.display = isThMm ? 'none' : 'table';
+      $('ptThMm').style.display = isThMm ? 'table' : 'none';
+      $('ptRet1').textContent = `${tr1} ฿/kg`;
+      $('ptRet2').textContent = `${tr2} ฿/kg`;
+      $('ptRet3').textContent = `${tr3} ฿/kg`;
+      $('pt1').textContent = `${r1} ฿`;
+      $('pt2').textContent = `${r2} ฿`;
+      $('pt3').textContent = `${r3} ฿`;
+      $('pt4').textContent = `${r4} ฿`;
+      $('ptZone').textContent = `+${zAdd} ฿`;
+
+      const actualW = parseFloat($('actualWeight').value) || 0;
+      const chargeW = calcChargeableWeight(actualW);
+      $('chargeWeight').value = chargeW;
+
+      const baseRate = getBaseRate(chargeW, dir);
+      const special = isSpecialZone($('receiverAddress').value, dir);
+      const finalRate = chargeW > 0 ? baseRate + (special ? zAdd : 0) : 0;
+
+      $('zoneAlert').style.display = special ? 'block' : 'none';
+      $('appliedRate').value = chargeW > 0 ? `${finalRate} ฿/kg` : '0 ฿';
+
+      const roundedFee = (chargeW * finalRate * exRate) > 0 ? Math.ceil((chargeW * finalRate * exRate) / 100) * 100 : 0;
+
+      const boxQty = parseInt($('boxQty').value, 10) || 0;
+      const boxUnitPrice = parseFloat($('boxUnitPrice').value) || 2000;
+      const boxRoundUnit = parseFloat($('boxRoundUnit').value) || 0;
+      let boxTotal = boxQty * boxUnitPrice;
+      if (boxTotal > 0 && boxRoundUnit > 0) {
+        boxTotal = Math.round(boxTotal / boxRoundUnit) * boxRoundUnit;
+      }
+      $('boxTotal').value = boxTotal;
+      $('boxBadge').textContent = `Auto ${fmt(boxUnitPrice)} Ks`;
+
+      const useIns = $('useInsurance').checked;
+      $('itemValue').disabled = !useIns;
+      const itemVal = useIns ? (parseFloat($('itemValue').value) || 0) : 0;
+      const insFee = useIns ? Math.round(itemVal * 0.06) : 0;
+      $('insuranceFee').value = insFee;
+
+      $('sumInsRow').style.display = useIns ? 'flex' : 'none';
+      $('vInsRow').style.display = useIns ? 'table-row' : 'none';
+
+      const grandTotal = roundedFee + boxTotal + insFee;
+
+      $('sumFee').textContent = `${fmt(roundedFee)} Ks`;
+      $('sumBox').textContent = `${fmt(boxTotal)} Ks`;
+      $('sumIns').textContent = `${fmt(insFee)} Ks`;
+      $('sumTotal').textContent = `${fmt(grandTotal)} Ks`;
+
+      const codeVal = $('parcelCode').value.trim() || '-';
+      const estFmt = fmtDateDMY($('estDate').value);
+      const itemValText = $('itemType').value.trim();
+
+      $('vParcel').textContent = codeVal;
+      $('vCodeRemark').textContent = codeVal !== '-' ? `parcel code (${codeVal})` : 'parcel code';
+      $('vDate').textContent = fmtDateDMY($('shipDay').value);
+      $('vEstDate').textContent = estFmt;
+      $('vRemarkBox').style.display = isThMm ? 'none' : 'block';
+      $('vEstRemark').textContent = estFmt;
+      $('vCustomer').textContent = ($('customerName').value || '-') + ($('phone').value ? ` (${$('phone').value})` : '');
+      $('vReceiver').textContent = ($('receiverName').value || '-') + ($('receiverPhone').value ? ` (${$('receiverPhone').value})` : '');
+      $('vRecAddr').textContent = $('receiverAddress').value || (addrPhotoDataUrl ? '' : '-');
+      $('vItem').textContent = itemValText || '-';
+
+      const showVol = volAppliedActive && volW > 0 && L > 0 && W > 0 && H > 0;
+      if (showVol) {
+        $('vWeight').textContent = `${chargeW} kg (W)`;
+        $('vVolSub').textContent = `${L}×${W}×${H} cm ÷ ${div} = ${volW} kg`;
+        $('vVolSub').style.display = 'block';
+        $('vVolPriceLine').style.display = 'block';
+        $('vVolFormulaText').textContent = `${L} × ${W} × ${H} ÷ ${div} = ${volW} kg`;
+        $('vVolFooterNote').style.display = 'block';
+      } else {
+        $('vWeight').textContent = `${chargeW} kg`;
+        $('vVolSub').style.display = 'none';
+        $('vVolPriceLine').style.display = 'none';
+        $('vVolFooterNote').style.display = isThMm ? 'block' : 'none';
+      }
+
+      $('vFee').textContent = fmt(roundedFee);
+      $('vRate').textContent = `${exRate} / ${finalRate}฿`;
+      const totalBoxQty = parseInt($('totalBoxQty').value, 10) || 0;
+      $('vTotalBoxesNote').textContent = totalBoxQty > 0 ? `(Total: ${totalBoxQty})` : '';
+      $('vBoxQty').textContent = `${boxQty} × ${fmt(boxUnitPrice)}`;
+      $('vBox').textContent = fmt(boxTotal);
+      $('vIns').textContent = `${fmt(insFee)} (6%)`;
+      $('vTotal').textContent = fmt(grandTotal);
+      $('vPayment').textContent = $('payment').value;
+      $('vShopAddr').textContent = $('shopAddress').value || '';
+      $('vShopPhone').textContent = $('shopPhone').value || '';
+    }
+
+    document.querySelectorAll('input, select').forEach(el => {
+      if (el.id !== 'shipDay' && el.id !== 'itemCategoryPreset' && el.type !== 'file') {
+        el.addEventListener('input', updateAll);
+        el.addEventListener('change', updateAll);
+      }
+    });
+
+    $('btnReset').addEventListener('click', () => {
+      const next = getNextCode($('parcelCode').value);
+      $('parcelCode').value = next.code;
+      localStorage.setItem('AHE_NEXT_CODE', next.code);
+      ['customerName','phone','thTrackingCode','receiverAddress','receiverName','receiverPhone','itemType','shipDay','estDate'].forEach(id => $(id).value = '');
+      $('itemCategoryPreset').value = '';
+      ['volL','volW','volH'].forEach(id => $(id).value = 0);
+      volAppliedActive = false;
+      $('actualWeight').value = 0;
+      $('boxQty').value = 0;
+      $('totalBoxQty').value = 1;
+      $('itemValue').value = 0;
+      $('useInsurance').checked = false;
+      $('manualSpecialZone').checked = false;
+      $('btnRemoveAddrImg').click();
+      $('statusMsg').textContent = '';
+      updateAll();
+    });
+
+    $('btnSend').addEventListener('click', async () => {
+      const url = $('webAppUrl').value.trim();
+      const status = $('statusMsg');
+      if (!url) {
+        status.className = 'status err';
+        status.textContent = 'အပေါ်က "ဈေးနှုန်း / Rate ပြင်ရန်" Link မှာ Apps Script URL အရင်ထည့်ပါ။';
+        return;
+      }
+      const dir = $('direction').value;
+      const actualW = parseFloat($('actualWeight').value) || 0;
+      const chargeW = calcChargeableWeight(actualW);
+      const baseRate = getBaseRate(chargeW, dir);
+      const special = isSpecialZone($('receiverAddress').value, dir);
+      const zAdd = parseFloat($('zoneSurcharge').value) || 0;
+      const finalRate = chargeW > 0 ? baseRate + (special ? zAdd : 0) : 0;
+      const exRate = parseFloat($('exRate').value) || 157;
+      const roundedFee = (chargeW * finalRate * exRate) > 0 ? Math.ceil((chargeW * finalRate * exRate) / 100) * 100 : 0;
+      const boxQty = parseInt($('boxQty').value, 10) || 0;
+      const boxUnitPrice = parseFloat($('boxUnitPrice').value) || 2000;
+      const boxTotal = parseFloat($('boxTotal').value) || 0;
+      const useIns = $('useInsurance').checked;
+      const itemValue = useIns ? (parseFloat($('itemValue').value) || 0) : 0;
+      const insuranceFee = useIns ? Math.round(itemValue * 0.06) : 0;
+
+      const payload = {
+        direction: dir,
+        thCourier: $('thCourier').value,
+        thTrackingCode: $('thTrackingCode').value.trim(),
+        parcelCode: $('parcelCode').value.trim(),
+        shipDay: $('shipDay').value,
+        estimateDeliveryDate: $('estDate').value,
+        customerName: $('customerName').value.trim(),
+        phone: $('phone').value.trim(),
+        receiverAddress: $('receiverAddress').value.trim() || (addrPhotoDataUrl ? '[Photo Attached]' : ''),
+        receiverName: $('receiverName').value.trim(),
+        receiverPhone: $('receiverPhone').value.trim(),
+        itemType: $('itemType').value.trim(),
+        itemCategory: $('itemCategoryPreset').value,
+        actualWeight: actualW,
+        chargeWeight: chargeW,
+        volumetricWeight: calcVolWeight(),
+        volumetricApplied: volAppliedActive,
+        rateThb: finalRate,
+        specialZone: special,
+        exRate: exRate,
+        fee: roundedFee,
+        boxQty: boxQty,
+        totalBoxQty: parseInt($('totalBoxQty').value, 10) || 0,
+        boxUnitPrice: boxUnitPrice,
+        boxTotal: boxTotal,
+        useInsurance: useIns,
+        itemValue: itemValue,
+        insuranceRate: useIns ? 0.06 : 0,
+        insuranceFee: insuranceFee,
+        grandTotal: roundedFee + boxTotal + insuranceFee,
+        payment: $('payment').value
+      };
+
+      status.className = 'status';
+      status.textContent = 'Google Sheet ထဲ ပို့နေပါသည်...';
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        status.className = 'status ok';
+        status.textContent = 'ပို့ပြီးပါပြီ! Google Sheet ထဲမှာ စစ်ဆေးနိုင်ပါသည်။';
+      } catch (e) {
+        status.className = 'status err';
+        status.textContent = 'Error: ' + e.message;
+      }
+    });
+
+    async function lookupThTracking(silentIfEmpty = false) {
+      const code = ($('thTrackingCode').value || '').trim();
+      const url = $('webAppUrl').value.trim();
+      const msgEl = $('lookupMsg');
+      if (!code) {
+        if (!silentIfEmpty) {
+          msgEl.style.color = '#dc2626';
+          msgEl.textContent = 'TH Tracking Code အရင်ရိုက်ထည့်ပါ။';
+        }
+        return;
+      }
+      if (!url) {
+        if (!silentIfEmpty) {
+          msgEl.style.color = '#dc2626';
+          msgEl.textContent = 'Apps Script Web App URL ကို ဈေးနှုန်း/Rate ပြင်ရန် ထဲမှာ အရင်ထည့်ပါ။';
+        }
+        return;
+      }
+      msgEl.style.color = '#0369a1';
+      msgEl.textContent = 'TH_Incoming Sheet ထဲ ရှာနေပါသည်...';
+      try {
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}tracking=${encodeURIComponent(code)}`);
+        const json = await res.json();
+        if (json && json.ok && json.found && json.data) {
+          const d = json.data;
+          if (d.thCourier) $('thCourier').value = d.thCourier;
+          if (d.customerName) $('customerName').value = d.customerName;
+          if (d.phone) $('phone').value = d.phone;
+          if (d.totalBoxQty) $('totalBoxQty').value = d.totalBoxQty;
+          msgEl.style.color = '#059669';
+          msgEl.textContent = `✓ တွေ့ရှိပါပြီ (${d.status || 'Logged'}) — Name/Phone/Total Box ထည့်ပြီးပါပြီ။`;
+          updateAll();
+        } else {
+          msgEl.style.color = '#b45309';
+          msgEl.textContent = 'TH_Incoming ထဲမှာ မတွေ့သေးပါ (ကိုယ်တိုင် ဖြည့်နိုင်ပါသည်)။';
+        }
+      } catch (err) {
+        msgEl.style.color = '#dc2626';
+        msgEl.textContent = 'Lookup မရပါ (CORS/Deployment စစ်ပါ): ' + err.message;
+      }
+    }
+
+    $('btnLookupTracking').addEventListener('click', () => lookupThTracking(false));
+    $('thTrackingCode').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        lookupThTracking(false);
+      }
+    });
+
+    updateAll();
+  </script>
+</body>
+</html>
