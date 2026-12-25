@@ -917,9 +917,11 @@
         insuranceRate: useIns ? 0.06 : 0,
         insuranceFee: insuranceFee,
         grandTotal: roundedFee + boxTotal + insuranceFee,
-        payment: $('payment').value
+        payment: $('payment').value,
+      addressPhotoBase64: addrPhotoDataUrl || '',
+  addressPhotoName: ($('addrCameraInput').files?.[0]?.name || $('addrGalleryInput').files?.[0]?.name || 'address.jpg'),
       };
-
+        
       status.className = 'status';
       status.textContent = 'Google Sheet ထဲ ပို့နေပါသည်...';
       try {
